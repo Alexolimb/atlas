@@ -12,13 +12,22 @@ REMOTE = "atlasdrive:DND Атлас"
 BASE = [RCLONE, "--config", CONF]
 
 
-def upload():
-    cmd = BASE + ["copy", ROOT, REMOTE, "--exclude", "_исходники/**", "--exclude", "_служебное/**",
-                  "--exclude", "Официальные (только для ознакомления)/**", "--exclude", "*.part",
-                  "--transfers", "8", "--checkers", "16", "--drive-chunk-size", "64M", "--fast-list",
-                  "--stats", "60s", "--stats-one-line", "--log-file", SV + "/upload.log", "--log-level", "NOTICE"]
-    r = subprocess.run(cmd)
-    print("rclone exit", r.returncode)
+ORDER = ["Приключения", "Лор и миры", "Инструменты/От Sneaky Dice", "Инструменты/Мастеру", "Инструменты/Игроку",
+         "Инструменты/Правила", "Инструменты/Раздатки и для печати", "Инструменты/Путеводители по архиву", "Инструменты/Карты", "Инструменты/Токены"]
+
+
+def upload(parts=None):
+    """Выгрузка по частям в порядке важности: сначала приключения, карты и токены — в конце."""
+    for part in (parts or ORDER):
+        src = ROOT + "/" + part
+        if not os.path.exists(src): continue
+        print("→", part, flush=True)
+        cmd = BASE + ["copy", src, REMOTE + "/" + part, "--exclude", "*.part", "--exclude", "*.tmp",
+                      "--transfers", "8", "--checkers", "16", "--drive-chunk-size", "64M", "--fast-list",
+                      "--stats", "120s", "--stats-one-line", "--stats-log-level", "NOTICE",
+                      "--log-file", SV + "/upload.log", "--log-level", "NOTICE"]
+        r = subprocess.run(cmd)
+        print("  rclone exit", r.returncode, flush=True)
 
 
 def links():
@@ -39,4 +48,5 @@ def links():
     print("ссылок", len(out) - 1, "не найдено на Диске", miss)
 
 
-{"upload": upload, "links": links}[sys.argv[1]]()
+if sys.argv[1] == "upload": upload(sys.argv[2:] or None)
+else: links()

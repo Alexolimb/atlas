@@ -68,7 +68,7 @@ def rule(p):
         if "." in sec2: return ("tool", "Карты", 1)
         return ("tool", "Карты: " + sec2, 2)
     if top == "Раздатки и для печати": return ("tool", "Раздатки: " + sec2, 2)
-    if top == "Токены": return ("tool", "Токены", 2 if "." not in sec2 else 1)
+    if top == "Токены": return None if sec2.endswith(".txt") else ("tool", "Токены", 1)
     return ("tool", top, 1)
 
 

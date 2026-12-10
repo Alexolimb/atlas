@@ -14,8 +14,19 @@ op = os.path.join(SV, "pdf_info.json")
 info = json.load(open(op, encoding="utf-8")) if os.path.exists(op) else {}
 
 
+PLACED = json.load(open(os.path.join(SV, "placed.json"), encoding="utf-8")) if os.path.exists(os.path.join(SV, "placed.json")) else {}
+KEY_OF = {u["uid"]: u["key"] for u in units}
+UID_OF_SRC = {s: u["uid"] for u in units for s in u["src"]}
+
+
 def local(path):
-    return os.path.join(SRC, *path.split(":", 1)[-1].strip("/").split("/"))
+    p = os.path.join(SRC, *path.split(":", 1)[-1].strip("/").split("/"))
+    uid = UID_OF_SRC.get(path)
+    if not os.path.exists(p) and uid in PLACED:  # уже переложен organize.py в красивое дерево
+        rel = path.split(":", 1)[-1].strip("/")[len(KEY_OF[uid]):].strip("/")
+        base = os.path.join("F:/DND/Атлас Приключений", *PLACED[uid].split("/"))
+        p = os.path.join(base, *rel.split("/")) if rel else base
+    return p
 
 
 def clean(t):

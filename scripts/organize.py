@@ -47,6 +47,8 @@ def src_path(key):
     return os.path.join(SRC, *key.split("/"))
 
 
+downloaded = set(open(SV + "/downloaded.txt", encoding="utf-8").read().splitlines())
+index_done = "DONE" in open(SV + "/yandex_index.log", encoding="utf-8", errors="ignore").read()
 placed_p = SV + "/placed.json"
 placed = json.load(open(placed_p, encoding="utf-8")) if os.path.exists(placed_p) else {}
 taken = set(v.lower() for v in placed.values())
@@ -55,7 +57,10 @@ for u in units:
     if u["uid"] in placed or not u["src"]: continue
     s = src_path(u["key"])
     if not os.path.exists(s): continue
-    title = safe(cards.get(unit_card.get(u["uid"], ""), {}).get("title") or u["title"])
+    # переносим только книгу, скачанную целиком; папку — только когда опись закончена (иначе в ней могут появиться новые файлы)
+    if any(p not in downloaded for p in u["src"]): continue
+    if os.path.isdir(s) and not index_done: continue
+    title =safe(cards.get(unit_card.get(u["uid"], ""), {}).get("title") or u["title"])
     ext = "" if os.path.isdir(s) else os.path.splitext(s)[1].lower()
     rel = f"{target_dir(u)}/{title}{ext}"
     k = 2
@@ -75,10 +80,23 @@ for u, s, rel in plan:
     os.makedirs(os.path.dirname(dst), exist_ok=True)
     if os.path.exists(dst): continue
     if u["shelf"] == "Токены" and os.path.isdir(s):
-        # пак токенов — одним zip (без сжатия: картинки уже сжаты); исходная папка остаётся в _исходники
-        dst += ".zip"; rel += ".zip"
-        if not os.path.exists(dst):
-            shutil.make_archive(dst[:-4], "zip", s)
+        # токены автора: папка, внутри каждый пак — отдельный zip (картинки уже сжаты — пишем без сжатия);
+        # исходные картинки остаются в _исходники
+        import zipfile
+        os.makedirs(dst, exist_ok=True)
+        for name in sorted(os.listdir(s)):
+            sp = os.path.join(s, name)
+            if os.path.isdir(sp):
+                zp = os.path.join(dst, safe(name) + ".zip")
+                if os.path.exists(zp): continue
+                with zipfile.ZipFile(zp + ".tmp", "w", zipfile.ZIP_STORED) as z:
+                    for r, _, fs in os.walk(sp):
+                        for f in fs:
+                            if not f.endswith(".part"):
+                                z.write(os.path.join(r, f), os.path.relpath(os.path.join(r, f), sp))
+                os.replace(zp + ".tmp", zp)
+            else:
+                shutil.copy2(sp, os.path.join(dst, name))
     else:
         shutil.move(s, dst)
     placed[u["uid"]] = rel; moved += 1
