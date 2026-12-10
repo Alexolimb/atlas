@@ -165,6 +165,9 @@ cards += FD["extra_cards"]
 os.makedirs(os.path.join(SITE, "data"), exist_ok=True)
 json.dump(cards, open(os.path.join(SITE, "data", "cards.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
 json.dump(jobs, open(os.path.join(SV, "jobs.json"), "w", encoding="utf-8"), ensure_ascii=False)
+import datetime
+json.dump({"driveRoot": drive.get("_root", {}).get("url"), "updated": datetime.date.today().strftime("%d.%m.%Y")},
+          open(os.path.join(SITE, "data", "meta.json"), "w", encoding="utf-8"), ensure_ascii=False)
 cnt = collections.Counter(c["section"] for c in cards)
 print("карточек", len(cards), dict(cnt), "| с обложкой", sum(1 for c in cards if c.get("cover")),
       "| с описанием", sum(1 for c in cards if c.get("summary")), "| с файлом", sum(1 for c in cards if c.get("files")),
