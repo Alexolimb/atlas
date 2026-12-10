@@ -1,0 +1,133 @@
+<!doctype html>
+<html lang="ru">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<meta name="robots" content="noindex, nofollow">
+<title>Атлас Приключений</title>
+<meta name="description" content="Личная библиотека готовых приключений, лора и инструментов для D&D 5e на русском.">
+<link rel="icon" href="assets/favicon.svg" type="image/svg+xml">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link rel="preconnect" href="https://fonts.gstatic.com" crossorigin>
+<link href="https://fonts.googleapis.com/css2?family=Kurale&family=Alegreya+Sans:ital,wght@0,400;0,500;0,700;0,800;1,400&display=swap" rel="stylesheet">
+<link rel="stylesheet" href="style.css">
+</head>
+<body>
+<!--
+THESIS: A candlelit library wall, not a spreadsheet: every adventure is a book standing face-out on a walnut shelf; you browse by walking the shelves and pulling a volume. Refuses the Notion table and the generic card grid.
+OWN-WORLD: dark walnut wood and shelf boards, bookcloth fields (oxblood, bottle green, ink indigo, ochre) with gilt stamping, Kurale lettering, Alegreya Sans for reading; dust motes in candle glow.
+STORY: a friend opens the link, sets level and party size on ribbon bookmarks, sees shelves rearrange, pulls a book, reads its flyleaf, downloads.
+FIRST VIEWPORT: gilt title band with search slot, d20 and sound; left ribbon filters; right alphabet rail; shelves fill the rest at eye level.
+FORM: grounded list #7 (bookshelf of face-out volumes); seed 91e90d11.
+FINISH: unreviewed and undocumented is unfinished; this build ends with the finish review, the verdict, and DESIGN.md
+-->
+<canvas id="dust" aria-hidden="true"></canvas>
+<div class="glow" aria-hidden="true"></div>
+
+<header class="masthead">
+  <div class="masthead__brand">
+    <svg class="masthead__mark" viewBox="0 0 64 64" aria-hidden="true"><use href="#i-atlas"/></svg>
+    <div>
+      <h1 class="masthead__title">Атлас Приключений</h1>
+      <p class="masthead__sub" id="count-line">Собираю библиотеку…</p>
+    </div>
+  </div>
+  <label class="search">
+    <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-search"/></svg>
+    <input id="q" type="search" placeholder="Название, автор, мир или слово из описания" autocomplete="off" aria-label="Поиск по библиотеке">
+  </label>
+  <nav class="masthead__tools" aria-label="Разделы">
+    <div class="tabs" role="tablist">
+      <button role="tab" class="tab is-on" data-section="adventure" aria-selected="true">Приключения</button>
+      <button role="tab" class="tab" data-section="lore" aria-selected="false">Лор и миры</button>
+      <button role="tab" class="tab" data-section="tool" aria-selected="false">Инструменты</button>
+      <button role="tab" class="tab" data-section="fav" aria-selected="false">Избранное <span class="tab__n" id="fav-n">0</span></button>
+    </div>
+    <button class="btn btn--die" id="roll" title="Случайное приключение под текущие фильтры">
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-d20"/></svg><span>Бросить d20</span>
+    </button>
+    <button class="btn btn--icon" id="sound" aria-pressed="false" title="Звуки библиотеки">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-sound-off"/></svg><span class="sr">Звук</span>
+    </button>
+    <button class="btn btn--icon btn--filters" id="open-filters" title="Фильтры">
+      <svg viewBox="0 0 24 24" aria-hidden="true"><use href="#i-filter"/></svg><span class="sr">Фильтры</span>
+    </button>
+  </nav>
+</header>
+
+<div class="room">
+  <aside class="ribbons" id="ribbons" aria-label="Фильтры">
+    <div class="ribbons__head">
+      <h2>Что ищем</h2>
+      <button class="link" id="reset">Сбросить всё</button>
+    </div>
+    <div id="filters"></div>
+    <button class="btn btn--wide ribbons__close" id="close-filters">Показать книги</button>
+  </aside>
+
+  <main class="library" id="library" aria-live="polite">
+    <div class="library__bar">
+      <p class="library__found" id="found"></p>
+      <label class="sortby">Расставить
+        <select id="sort">
+          <option value="type">по типу</option>
+          <option value="alpha">по алфавиту</option>
+          <option value="level">по уровню</option>
+          <option value="setting">по миру</option>
+          <option value="new">сначала новые</option>
+        </select>
+      </label>
+    </div>
+    <div id="shelves"></div>
+    <div class="empty" id="empty" hidden>
+      <svg viewBox="0 0 64 64" aria-hidden="true"><use href="#i-candle"/></svg>
+      <h2>На этих полках пусто</h2>
+      <p>Таких книг нет. Ослабь пару фильтров или <button class="link" id="reset2">сбрось всё</button>.</p>
+    </div>
+  </main>
+
+  <nav class="alphabet" id="alphabet" aria-label="Азбука"></nav>
+</div>
+
+<aside class="volume" id="volume" aria-hidden="true" aria-label="Книга">
+  <div class="volume__scrim" data-close></div>
+  <article class="volume__book" role="dialog" aria-modal="false" aria-labelledby="v-title">
+    <button class="volume__close" data-close aria-label="Закрыть"><svg viewBox="0 0 24 24"><use href="#i-close"/></svg></button>
+    <div class="volume__cover" id="v-cover"></div>
+    <div class="volume__page">
+      <p class="volume__type" id="v-type"></p>
+      <h2 id="v-title"></h2>
+      <p class="volume__by" id="v-by"></p>
+      <dl class="volume__facts" id="v-facts"></dl>
+      <p class="volume__summary" id="v-summary"></p>
+      <div class="volume__tags" id="v-tags"></div>
+      <div class="volume__actions" id="v-actions"></div>
+      <p class="volume__note" id="v-note"></p>
+    </div>
+  </article>
+</aside>
+
+<div class="toast" id="toast" role="status"></div>
+
+<svg width="0" height="0" style="position:absolute" aria-hidden="true">
+  <symbol id="i-search" viewBox="0 0 24 24"><circle cx="10.5" cy="10.5" r="6.5" fill="none" stroke="currentColor" stroke-width="1.8"/><path d="M15.5 15.5 21 21" stroke="currentColor" stroke-width="1.8" stroke-linecap="round"/></symbol>
+  <symbol id="i-filter" viewBox="0 0 24 24"><path d="M4 6h16M7 12h10M10 18h4" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="i-close" viewBox="0 0 24 24"><path d="M6 6l12 12M18 6 6 18" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" fill="none"/></symbol>
+  <symbol id="i-sound-off" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 9l5 6M21 9l-5 6" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-sound-on" viewBox="0 0 24 24"><path d="M4 9h3l5-4v14l-5-4H4z" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linejoin="round"/><path d="M16 8.5a5 5 0 0 1 0 7M18.5 6a8.5 8.5 0 0 1 0 12" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-heart" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linejoin="round"/></symbol>
+  <symbol id="i-heart-fill" viewBox="0 0 24 24"><path d="M12 20s-7-4.4-7-10a4 4 0 0 1 7-2.6A4 4 0 0 1 19 10c0 5.6-7 10-7 10z" fill="currentColor"/></symbol>
+  <symbol id="i-download" viewBox="0 0 24 24"><path d="M12 4v11M7 10l5 5 5-5M5 20h14" fill="none" stroke="currentColor" stroke-width="1.8" stroke-linecap="round" stroke-linejoin="round"/></symbol>
+  <symbol id="i-link" viewBox="0 0 24 24"><path d="M10 14a4 4 0 0 0 5.6 0l3-3a4 4 0 0 0-5.6-5.6l-1 1M14 10a4 4 0 0 0-5.6 0l-3 3a4 4 0 0 0 5.6 5.6l1-1" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round"/></symbol>
+  <symbol id="i-players" viewBox="0 0 24 24"><circle cx="9" cy="8" r="3.2" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M3 20c.6-3.4 3-5.5 6-5.5s5.4 2.1 6 5.5" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/><circle cx="17" cy="9" r="2.5" fill="none" stroke="currentColor" stroke-width="1.5"/><path d="M17 14c2.2.3 3.6 2 4 4.5" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-level" viewBox="0 0 24 24"><path d="M5 19V13M10 19V9M15 19V6M20 19V3" stroke="currentColor" stroke-width="1.9" stroke-linecap="round"/></symbol>
+  <symbol id="i-clock" viewBox="0 0 24 24"><circle cx="12" cy="12" r="8" fill="none" stroke="currentColor" stroke-width="1.6"/><path d="M12 7.5V12l3 2" fill="none" stroke="currentColor" stroke-width="1.6" stroke-linecap="round"/></symbol>
+  <symbol id="i-foundry" viewBox="0 0 24 24"><path d="M4 8l8-4 8 4-8 4z M4 12l8 4 8-4 M4 16l8 4 8-4" fill="none" stroke="currentColor" stroke-width="1.5" stroke-linejoin="round"/></symbol>
+  <symbol id="i-candle" viewBox="0 0 64 64"><path d="M32 6c5 7 7 11 7 15a7 7 0 0 1-14 0c0-4 2-8 7-15z" fill="currentColor" opacity=".85"/><rect x="25" y="30" width="14" height="26" rx="2" fill="none" stroke="currentColor" stroke-width="2.5"/><path d="M18 58h28" stroke="currentColor" stroke-width="2.5" stroke-linecap="round"/></symbol>
+  <symbol id="i-d20" viewBox="0 0 64 64"><path d="M32 4 56 18v28L32 60 8 46V18z" fill="none" stroke="currentColor" stroke-width="3" stroke-linejoin="round"/><path d="M32 4 20 26h24zM20 26 8 18M44 26l12-8M20 26l-12 20M44 26l12 20M20 26l12 20 12-20M32 46v14M8 46l24 0M56 46H32" fill="none" stroke="currentColor" stroke-width="2" stroke-linejoin="round" opacity=".75"/><text x="32" y="41" text-anchor="middle" font-size="12" font-family="Kurale, serif" fill="currentColor">20</text></symbol>
+  <symbol id="i-atlas" viewBox="0 0 64 64"><circle cx="32" cy="32" r="26" fill="none" stroke="currentColor" stroke-width="2.5"/><circle cx="32" cy="32" r="18" fill="none" stroke="currentColor" stroke-width="1.2" opacity=".6"/><path d="M32 6v52M6 32h52" stroke="currentColor" stroke-width="1.2" opacity=".5"/><path d="M32 12l5 20-5 20-5-20z" fill="currentColor"/><path d="M12 32l20-5 20 5-20 5z" fill="currentColor" opacity=".55"/></symbol>
+</svg>
+<script src="sound.js"></script>
+<script src="app.js"></script>
+</body>
+</html>

@@ -1,0 +1,18 @@
+{
+  "_о_файле": "Ручной список: какие книги Атласа имеют готовый модуль для Foundry VTT. match — кусок названия (без учёта регистра). Проверено 10.12.2026 на Foundry 14.371 + dnd5e 6.1.2.",
+  "modules": [
+    {"match": "шахты безумия", "foundry": "модуль dndewol, Foundry v14 — проверен, работает", "url": "https://boosty.to/dndewol"},
+    {"match": "великаний м", "foundry": "модуль dndewol, Foundry v14 — проверен, работает", "url": "https://boosty.to/dndewol"},
+    {"match": "ледяного пика", "foundry": "модуль vkinco под Foundry v14 (не проверен: нужны ещё 4 модуля)", "url": "https://boosty.to/vkinco"},
+    {"match": "icespire", "foundry": "модуль vkinco под Foundry v14 (не проверен: нужны ещё 4 модуля)", "url": "https://boosty.to/vkinco"},
+    {"match": "фанделвер и ниже", "foundry": "модуль kikimor «Фанделвер» под Foundry v13", "url": "https://boosty.to/kikimor_rec"},
+    {"match": "дом плача", "foundry": "модуль kikimor под Foundry v14 (просит dnd5e 6.0.x)", "url": "https://boosty.to/kikimor_rec"},
+    {"match": "хвостоворот", "foundry": "модуль kikimor под Foundry v14", "url": "https://boosty.to/kikimor_rec"},
+    {"match": "тирания драконов", "foundry": "модуль elfrey под Foundry v12–v13", "url": "https://boosty.to/elfrey"}
+  ],
+  "extra_cards": [
+    {"id": "fkikimor", "title": "Kikimor: заклинания, монстры и предметы", "section": "tool", "type": "Для Foundry VTT",
+     "summary": "Большой русский компендиум для Foundry: 361 монстр, 346 заклинаний, 452 предмета, 49 таблиц и 19 макросов. Ставится как обычный модуль и работает вместе с midi-qol, dae и tidy5e.",
+     "foundry": "Foundry v14 — проверен, работает", "source": "https://boosty.to/kikimor_rec", "authors": "Kikimor"}
+  ]
+}
