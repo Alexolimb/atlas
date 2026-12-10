@@ -247,9 +247,11 @@
     $("#v-tags").innerHTML = [...(c.genres || []), ...(c.tags || [])].filter((t, i, a) => a.indexOf(t) === i).map((t) => `<span>${esc(t)}</span>`).join("");
     const on = favs.has(c.id);
     let act = "";
-    if (c.download) act += `<a class="vbtn vbtn--main" href="${esc(c.download)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>Скачать${c.fileKind ? " " + esc(c.fileKind) : ""}</a>`;
-    if (c.source) act += `<a class="vbtn ${c.download ? "" : "vbtn--main"}" href="${esc(c.source)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-link"/></svg>${c.official ? "Официальная страница" : "Источник"}</a>`;
+    if (c.download) act += `<a class="vbtn vbtn--main" href="${esc(c.download)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>${c.downloadExternal ? "Скачать с сайта автора" : "Скачать" + (c.fileKind ? " " + esc(c.fileKind) : "")}</a>`;
+    if (c.source && c.source !== c.download) act += `<a class="vbtn ${c.download ? "" : "vbtn--main"}" href="${esc(c.source)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-link"/></svg>${/vk\.com/.test(c.source) ? "Открыть пост во ВКонтакте" : "Источник"}</a>`;
+    if (c.archive) act += `<a class="vbtn ${c.download || c.source ? "" : "vbtn--main"}" href="${esc(c.archive)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-download"/></svg>${c.download ? "Запасная копия" : "Скачать из архива Sneaky Dice"}</a>`;
     if (c.foundryUrl) act += `<a class="vbtn" href="${esc(c.foundryUrl)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-foundry"/></svg>Модуль для Foundry</a>`;
+    if (!c.download && !c.source && !c.archive) act += `<a class="vbtn vbtn--main" href="https://www.google.com/search?q=${encodeURIComponent(c.title + " D&D pdf")}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-search"/></svg>Найти файл в интернете</a>`;
     if (c.notion) act += `<a class="vbtn" href="${esc(c.notion)}" target="_blank" rel="noopener"><svg viewBox="0 0 24 24"><use href="#i-link"/></svg>В Базе приключений</a>`;
     act += `<button class="vbtn" id="v-fav" data-id="${c.id}" aria-pressed="${on}"><svg viewBox="0 0 24 24"><use href="#i-heart"/></svg><span>${on ? "В избранном" : "В избранное"}</span></button>`;
     $("#v-actions").innerHTML = act;
@@ -258,8 +260,7 @@
     if (c.unfinished) notes.push("Перевод ещё не закончен.");
     if (c.remark) notes.push(c.remark);
     if (c.critique) notes.push(`Отзыв из Базы приключений: ${c.critique}`);
-    if (!c.download && !c.official && !c.source) notes.push("Файла пока нет на Диске Атласа.");
-    else if (!c.download && !c.official) notes.push("Файла пока нет на Диске Атласа — открой источник.");
+    if (!c.download && c.source && /vk\.com/.test(c.source)) notes.push("Файл лежит в посте ВКонтакте — открой пост, вложение скачивается оттуда.");
     if (c.official && !c.remark) notes.push("Официальные книги Wizards здесь не хранятся — только ссылка.");
     $("#v-note").textContent = notes.join(" ");
     const v = $("#volume"); v.classList.add("is-open"); v.setAttribute("aria-hidden", "false");
