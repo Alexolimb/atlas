@@ -141,7 +141,7 @@
     } else {
       list.sort(alpha);
       for (const c of list) add(c.type, c);
-      return [...g].sort((a, b) => (TYPE_ORDER.indexOf(a[0]) + 1 || 99) - (TYPE_ORDER.indexOf(b[0]) + 1 || 99));
+      return [...g].sort((a, b) => (TYPE_ORDER.indexOf(a[0]) + 1 || 99) - (TYPE_ORDER.indexOf(b[0]) + 1 || 99) || a[0].localeCompare(b[0], "ru"));
     }
     return [...g];
   }
@@ -365,6 +365,11 @@
     const a = cnt("adventure"), l = cnt("lore"), t = cnt("tool");
     $("#count-line").textContent = [`${fmt(a)} ${plural(a, ...SECTION_WORD.adventure)}`, l && `${fmt(l)} ${plural(l, ...SECTION_WORD.lore)}`, t && `${fmt(t)} ${plural(t, ...SECTION_WORD.tool)}`].filter(Boolean).join(" · ");
     update();
+    fetch("data/meta.json").then((r) => r.json()).then((meta) => {
+      const line = $("#count-line");
+      if (meta.driveRoot) line.insertAdjacentHTML("beforeend", ` · <a class="link" href="${esc(meta.driveRoot)}" target="_blank" rel="noopener">вся библиотека на Диске</a>`);
+      if (meta.updated) line.title = `Обновлено ${meta.updated}`;
+    }).catch(() => {});
     const m = location.hash.match(/^#v=(\w+)/); if (m && byId.get(m[1])) openVolume(byId.get(m[1]));
   }).catch(() => { $("#count-line").textContent = "Не удалось открыть библиотеку — обнови страницу"; });
 })();
