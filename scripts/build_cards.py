@@ -5,7 +5,7 @@
   posts.jsonl — посты канала Sneaky Dice (как источник описаний),
   enrich.json — описания и метки от ИИ (enrich.py),
   drive_links.json — ссылки на Google Диск {uid: {url, kind}} (drive_links.py)."""
-import json, os, re, sys, collections
+import json, os, re, sys, collections, urllib.parse
 sys.stdout.reconfigure(encoding="utf-8")
 SV = "F:/DND/Атлас Приключений/_служебное"
 SITE = os.path.join(os.path.dirname(os.path.abspath(__file__)), "..", "site")
@@ -86,6 +86,7 @@ nmatch = load("notion_match.json", {})
 pdf = load("pdf_info.json", {})
 enrich = load("enrich.json", {})
 drive = load("drive_links.json", {})
+sources = load("sources.json", {})
 cards, jobs = [], []
 
 
@@ -98,6 +99,8 @@ def attach_unit(c, u):
     d = drive.get(u["uid"])
     if d and not c.get("official"): c["download"] = d["url"]
     if u.get("note"): c["note"] = u["note"]
+    # запасная ссылка: оригинал в публичном Яндекс-архиве автора (подпуть внутри общей папки)
+    c["archive"] = "https://disk.yandex.ru/d/XtnNwBU-LFmOtg/" + urllib.parse.quote(u["key"])
     return info.get("text", "")
 
 
@@ -128,6 +131,15 @@ for r in rows:
     m = nmatch.get(r["id"], {})
     if m.get("unit") in units:
         u = units[m["unit"]]; text = attach_unit(c, u); c["official"] = c["official"] or u["official"]
+    s = sources.get(cid, {})
+    if not text:  # файла в архиве нет — берём то, что нашли по ссылке-источнику
+        text = s.get("pdf_text") or s.get("text") or ""
+        if s.get("pages") and not c.get("pages"): c["pages"] = s["pages"]
+        if not c.get("cover") and cover_ok(s.get("cover")): c["cover"] = "covers/" + s["cover"]
+    if not c.get("download") and cid in drive and not c.get("official"): c["download"] = drive[cid]["url"]; c["fileKind"] = "PDF"
+    src_url = c.get("source") or ""
+    if not c.get("download") and re.search(r"\.(pdf|zip|rar|7z)(\?|$)|drive\.google\.com/file|disk\.yandex|yadi\.sk|docs\.yandex", src_url, re.I):
+        c["download"] = src_url; c["downloadExternal"] = True  # прямой файл на сайте-источнике
     c = {k: v for k, v in c.items() if v not in (None, "", [], False)}
     c.update(enrich.get(cid, {}))
     cards.append(c)
@@ -161,6 +173,29 @@ for c in cards:
         if m["match"].replace("ё", "е") in t:
             c["foundry"] = m["foundry"]; c["foundryUrl"] = m["url"]; break
 cards += FD["extra_cards"]
+
+# у кого нет описания ни из текста, ни от ИИ — короткая справка из фактов базы (без выдумок)
+TYPE_WORD = {"Ваншот": "Ваншот на один вечер", "Эпик-ваншот": "Большой ваншот", "Мини": "Мини-приключение на пару встреч",
+             "Мини-кампания": "Мини-кампания на несколько встреч", "Эпик-мини-кампания": "Большая мини-кампания", "Кампания": "Кампания на много встреч"}
+for c in cards:
+    if c.get("summary"): continue
+    if c["section"] == "adventure":
+        bits = [TYPE_WORD.get(c["type"], c["type"])]
+        who = []
+        if c.get("players"): who.append(f"для {c['players'][0]}–{c['players'][1]} игроков" if c["players"][0] != c["players"][1] else f"для {c['players'][0]} игроков")
+        if c.get("levels"): who.append(f"{c['levels'][0]}–{c['levels'][1]} уровня" if c["levels"][0] != c["levels"][1] else f"{c['levels'][0]} уровня")
+        if who: bits[0] += " " + " ".join(who)
+        s1 = bits[0] + (f" в мире {c['world']}" if c.get("world") else "") + "."
+        s2 = []
+        if c.get("genres"): s2.append("Жанр: " + ", ".join(c["genres"][:3]).lower() + ".")
+        if c.get("length"): s2.append(f"Длится {c['length']}.")
+        if c.get("collection"): s2.append(f"Из сборника «{c['collection']}».")
+        if c.get("note"): s2.append(c["note"] + ".")
+        c["summaryFacts"] = " ".join([s1] + s2)
+    else:
+        what = c.get("type", "").split(": ")[-1]
+        n = c.get("files", 0)
+        c["summaryFacts"] = f"Раздел «{what}» из архива Sneaky Dice" + (f": {n} файлов, {c['size']}." if n and n > 1 else f", {c['size']}." if c.get("size") else ".")
 
 os.makedirs(os.path.join(SITE, "data"), exist_ok=True)
 json.dump(cards, open(os.path.join(SITE, "data", "cards.json"), "w", encoding="utf-8"), ensure_ascii=False, separators=(",", ":"))
