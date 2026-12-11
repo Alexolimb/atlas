@@ -159,6 +159,7 @@
   }
   function slipText(c) {
     if (c.summary) return c.summary;
+    if (c.summaryFacts) return c.summaryFacts;
     return [c.world && `Мир: ${c.world}`, (c.genres || []).slice(0, 3).join(", "), c.length && `Длится: ${c.length}`, c.authors && `Автор: ${c.authors}`].filter(Boolean).join(". ") || "Описание скоро появится.";
   }
   function tile(c, i) {
@@ -243,7 +244,7 @@
       ["Файлы", c.size && (c.files > 1 ? `${c.files} ${plural(c.files, "файл", "файла", "файлов")}, ${c.size}` : c.size)],
     ].filter(([, v]) => v);
     $("#v-facts").innerHTML = facts.map(([k, v]) => `<div><dt>${k}</dt><dd>${esc(v)}</dd></div>`).join("");
-    $("#v-summary").textContent = c.summary || "";
+    $("#v-summary").textContent = c.summary || c.summaryFacts || "";
     $("#v-tags").innerHTML = [...(c.genres || []), ...(c.tags || [])].filter((t, i, a) => a.indexOf(t) === i).map((t) => `<span>${esc(t)}</span>`).join("");
     const on = favs.has(c.id);
     let act = "";
